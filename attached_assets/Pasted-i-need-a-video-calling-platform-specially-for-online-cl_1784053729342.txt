@@ -1,0 +1,18 @@
+i need a video calling platform specially for online classes features includes:
+
+authentication - teacher, student can create account or login also can reset password. and supper admin only can login and new admin will be registered by existing supper admin.
+section creation - teacher at first will create a section so all the students can join in this section. and when new class(meeting) will be created then all of this sections members can see instantly and if it's running then the class block should show running/join now. and can join in the class instantly.
+class(meeting) creation - when teacher will create any class then teacher can upload it's class meterials (pdf, pptx, docx) file to genarate ai powered quizz and can select in what time exactly this quizze should show in the call also it will be editable before starting the class.
+random attendence - after each few time which will be set from teacher while creting class a modal should apear infront of particpants over the screen saying "Are you here?" and it will based on the timer set by teacher and user must have to click on a button "Yes" and finally it will calculate the attendence parcentage based on the clicks.
+premade quizz - it's the quizes that prepared by the teacher while creating class. it will also show over screen with a spacific timer like 5-10 second to chose the answers and finally it wil also calculate the parcentage of answering and answers.
+quizz on live discusions - this a quiz which will be genarate based on live discussion, like after each 10-15minutes ai will genarate live cause based what said in the last 10-15minutes. but remember premade quizz and this live discussion quizz will show/hide based on teacher selection in the class creation time.
+in calling time in participants profile corners it will show a commulative parcentage (quizzes, attendence).
+hand raising - hand raising should work in first to last order like the people raise hand first then he will stay in first order of participants lists.
+live chatting - all can chat live.
+share camera, voice, screens, picture-in-popup too.
+quizz on recordings - if anyone missed class or want to see class again then if he come back in the section and class list, single class item then finished class should redirect into a page where the recorded version of that class will show. and whn student will watch that then it will again create random quiz on the basis of live class after each random time like 10-15minutes.
+finally teachers can see each participants performance scores after clicking on the attendences list after finishing the class.
+when teacher will close tab or window then it will still continue untill teacher click on finish the class.
+so that's all the feature only i need. it should be mobile responsive too. and use white, blue and very minimalistic theme.
+
+for ai model api, you can use open router & groq model options in the admin panel so that i can add any model api key so that it can work in the frontend well. and allow supper admin permission to this email and password "ajnasim72@gmail.com, pass: ajnasim72@", you can use zoom video sdk too, here is the credentials: ZOOM_SDK_KEY="E2d3croHSAuTp7SCJqsbJg" ZOOM_SDK_SECRET="45uyLufXL5fAfZJFQMpAmm43F1fyOJbs"

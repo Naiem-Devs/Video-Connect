@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "ClassCall – Online Class Platform"
+version = "1.0.0"
+id = "artifacts/classcall"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24304
+
+[services.development]
+run = "pnpm --filter @workspace/classcall run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/classcall", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/classcall/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24304"
+BASE_PATH = "/"

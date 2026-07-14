@@ -1,4 +1,4 @@
-modules = ["nodejs-24"]
+modules = ["nodejs-24", "postgresql-16"]
 
 [deployment]
 router = "application"
@@ -18,3 +18,13 @@ expertMode = true
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 20000
+
+[userenv]
+
+[userenv.shared]
+SUPER_ADMIN_EMAIL = "ajnasim72@gmail.com"
+ZOOM_SDK_KEY = "E2d3croHSAuTp7SCJqsbJg"
+ZOOM_SDK_SECRET = "45uyLufXL5fAfZJFQMpAmm43F1fyOJbs"
+
+[nix]
+channel = "stable-25_05"

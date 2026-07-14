@@ -3,20 +3,42 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: ClassCall – Online Class Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: users
+    description: User management
+  - name: sections
+    description: Section management
+  - name: classes
+    description: Class/meeting management
+  - name: materials
+    description: Class materials
+  - name: quizzes
+    description: Quiz management
+  - name: attendance
+    description: Attendance tracking
+  - name: handRaises
+    description: Hand raise queue
+  - name: chat
+    description: Live chat messages
+  - name: performance
+    description: Participant performance
+  - name: aiConfig
+    description: AI model configuration
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +46,1065 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ── AUTH ─────────────────────────────────────────────────────────────────
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new teacher or student account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Registered and logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout current session
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current authenticated user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/reset-password/request:
+    post:
+      operationId: requestPasswordReset
+      tags: [auth]
+      summary: Request password reset email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetRequest"
+      responses:
+        "200":
+          description: Reset email sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /auth/reset-password/confirm:
+    post:
+      operationId: confirmPasswordReset
+      tags: [auth]
+      summary: Confirm password reset with token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetConfirm"
+      responses:
+        "200":
+          description: Password reset successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Invalid or expired token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ── USERS ────────────────────────────────────────────────────────────────
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all users (admin only)
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [super_admin, admin, teacher, student]
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create a new admin user (super_admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{userId}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get user by ID
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateUser
+      tags: [users]
+      summary: Update user profile
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    delete:
+      operationId: deleteUser
+      tags: [users]
+      summary: Delete user (admin only)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # ── SECTIONS ─────────────────────────────────────────────────────────────
+  /sections:
+    get:
+      operationId: listSections
+      tags: [sections]
+      summary: List sections for current user (teacher's own or student's enrolled)
+      responses:
+        "200":
+          description: List of sections
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Section"
+    post:
+      operationId: createSection
+      tags: [sections]
+      summary: Create a new section (teacher only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SectionInput"
+      responses:
+        "201":
+          description: Section created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Section"
+
+  /sections/{sectionId}:
+    get:
+      operationId: getSection
+      tags: [sections]
+      summary: Get section details
+      parameters:
+        - name: sectionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Section
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Section"
+    patch:
+      operationId: updateSection
+      tags: [sections]
+      summary: Update section (teacher only)
+      parameters:
+        - name: sectionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SectionUpdate"
+      responses:
+        "200":
+          description: Updated section
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Section"
+    delete:
+      operationId: deleteSection
+      tags: [sections]
+      summary: Delete section (teacher only)
+      parameters:
+        - name: sectionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /sections/{sectionId}/join:
+    post:
+      operationId: joinSection
+      tags: [sections]
+      summary: Join a section with invite code (student)
+      parameters:
+        - name: sectionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JoinSectionInput"
+      responses:
+        "200":
+          description: Joined section
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /sections/join-by-code:
+    post:
+      operationId: joinSectionByCode
+      tags: [sections]
+      summary: Join a section by invite code only (student)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JoinByCodeInput"
+      responses:
+        "200":
+          description: Joined section
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Section"
+
+  /sections/{sectionId}/members:
+    get:
+      operationId: getSectionMembers
+      tags: [sections]
+      summary: Get section members
+      parameters:
+        - name: sectionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Section members
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SectionMember"
+
+  # ── CLASSES ───────────────────────────────────────────────────────────────
+  /sections/{sectionId}/classes:
+    get:
+      operationId: listClasses
+      tags: [classes]
+      summary: List classes for a section
+      parameters:
+        - name: sectionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of classes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Class"
+    post:
+      operationId: createClass
+      tags: [classes]
+      summary: Create a new class (teacher only)
+      parameters:
+        - name: sectionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClassInput"
+      responses:
+        "201":
+          description: Class created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Class"
+
+  /classes/{classId}:
+    get:
+      operationId: getClass
+      tags: [classes]
+      summary: Get class details
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Class
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Class"
+    patch:
+      operationId: updateClass
+      tags: [classes]
+      summary: Update class (teacher only)
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClassUpdate"
+      responses:
+        "200":
+          description: Updated class
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Class"
+    delete:
+      operationId: deleteClass
+      tags: [classes]
+      summary: Delete class (teacher only)
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /classes/{classId}/start:
+    post:
+      operationId: startClass
+      tags: [classes]
+      summary: Start a class session (teacher only)
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Class started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Class"
+
+  /classes/{classId}/end:
+    post:
+      operationId: endClass
+      tags: [classes]
+      summary: End a class session (teacher only)
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Class ended
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Class"
+
+  /classes/{classId}/zoom-signature:
+    get:
+      operationId: getZoomSignature
+      tags: [classes]
+      summary: Get Zoom SDK signature to join a meeting
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Zoom SDK signature and meeting info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoomSignature"
+
+  # ── MATERIALS ────────────────────────────────────────────────────────────
+  /classes/{classId}/materials:
+    get:
+      operationId: listMaterials
+      tags: [materials]
+      summary: List materials for a class
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of materials
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Material"
+    post:
+      operationId: uploadMaterial
+      tags: [materials]
+      summary: Upload a material file for a class (teacher only)
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MaterialUpload"
+      responses:
+        "201":
+          description: Material uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Material"
+
+  /materials/{materialId}:
+    delete:
+      operationId: deleteMaterial
+      tags: [materials]
+      summary: Delete a material (teacher only)
+      parameters:
+        - name: materialId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # ── QUIZZES ──────────────────────────────────────────────────────────────
+  /classes/{classId}/quizzes:
+    get:
+      operationId: listQuizzes
+      tags: [quizzes]
+      summary: List quizzes for a class
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of quizzes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Quiz"
+    post:
+      operationId: createQuiz
+      tags: [quizzes]
+      summary: Create a quiz for a class (teacher only)
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuizInput"
+      responses:
+        "201":
+          description: Quiz created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quiz"
+
+  /quizzes/{quizId}:
+    get:
+      operationId: getQuiz
+      tags: [quizzes]
+      summary: Get quiz details
+      parameters:
+        - name: quizId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Quiz
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quiz"
+    patch:
+      operationId: updateQuiz
+      tags: [quizzes]
+      summary: Update a quiz (teacher only)
+      parameters:
+        - name: quizId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuizUpdate"
+      responses:
+        "200":
+          description: Updated quiz
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quiz"
+    delete:
+      operationId: deleteQuiz
+      tags: [quizzes]
+      summary: Delete a quiz (teacher only)
+      parameters:
+        - name: quizId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /quizzes/{quizId}/generate:
+    post:
+      operationId: generateQuiz
+      tags: [quizzes]
+      summary: AI-generate quiz questions from a material (teacher only)
+      parameters:
+        - name: quizId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuizGenerateInput"
+      responses:
+        "200":
+          description: Quiz with generated questions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quiz"
+
+  /classes/{classId}/quizzes/generate-live:
+    post:
+      operationId: generateLiveQuiz
+      tags: [quizzes]
+      summary: AI-generate a live discussion quiz from transcript segment
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LiveQuizGenerateInput"
+      responses:
+        "200":
+          description: Live quiz generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quiz"
+
+  /quizzes/{quizId}/attempts:
+    post:
+      operationId: submitQuizAttempt
+      tags: [quizzes]
+      summary: Submit an attempt for a quiz
+      parameters:
+        - name: quizId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuizAttemptInput"
+      responses:
+        "201":
+          description: Attempt submitted with score
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizAttempt"
+
+  /classes/{classId}/quiz-attempts:
+    get:
+      operationId: listClassQuizAttempts
+      tags: [quizzes]
+      summary: List all quiz attempts for a class
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of quiz attempts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuizAttempt"
+
+  # ── ATTENDANCE ───────────────────────────────────────────────────────────
+  /classes/{classId}/attendance/trigger:
+    post:
+      operationId: triggerAttendanceCheck
+      tags: [attendance]
+      summary: Trigger an attendance check (teacher only)
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "201":
+          description: Attendance check triggered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceCheck"
+
+  /attendance-checks/{checkId}/respond:
+    post:
+      operationId: respondToAttendance
+      tags: [attendance]
+      summary: Respond to attendance check (student)
+      parameters:
+        - name: checkId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "201":
+          description: Response recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /classes/{classId}/attendance:
+    get:
+      operationId: getClassAttendance
+      tags: [attendance]
+      summary: Get attendance summary for a class
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Attendance summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceSummary"
+
+  # ── HAND RAISES ──────────────────────────────────────────────────────────
+  /classes/{classId}/hand-raises:
+    get:
+      operationId: listHandRaises
+      tags: [handRaises]
+      summary: Get current hand raise queue for a class
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Hand raise queue
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HandRaise"
+
+  /classes/{classId}/hand-raise:
+    post:
+      operationId: raiseHand
+      tags: [handRaises]
+      summary: Raise hand in a class
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "201":
+          description: Hand raised
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HandRaise"
+    delete:
+      operationId: lowerHand
+      tags: [handRaises]
+      summary: Lower hand in a class
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Hand lowered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # ── CHAT ─────────────────────────────────────────────────────────────────
+  /classes/{classId}/messages:
+    get:
+      operationId: listMessages
+      tags: [chat]
+      summary: Get chat messages for a class
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Chat messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+    post:
+      operationId: sendMessage
+      tags: [chat]
+      summary: Send a chat message
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatMessageInput"
+      responses:
+        "201":
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+
+  # ── PERFORMANCE ──────────────────────────────────────────────────────────
+  /classes/{classId}/performance:
+    get:
+      operationId: getClassPerformance
+      tags: [performance]
+      summary: Get all participant performance for a class (teacher only)
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Class performance summary
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ParticipantPerformance"
+
+  /classes/{classId}/performance/{userId}:
+    get:
+      operationId: getUserPerformance
+      tags: [performance]
+      summary: Get performance for a specific user in a class
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User performance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParticipantPerformance"
+
+  # ── AI CONFIG ────────────────────────────────────────────────────────────
+  /admin/ai-config:
+    get:
+      operationId: getAiConfig
+      tags: [aiConfig]
+      summary: Get AI provider configuration (admin only)
+      responses:
+        "200":
+          description: AI config list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AiConfig"
+    post:
+      operationId: saveAiConfig
+      tags: [aiConfig]
+      summary: Save AI provider configuration (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiConfigInput"
+      responses:
+        "200":
+          description: Config saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiConfig"
+
+# ── SCHEMAS ───────────────────────────────────────────────────────────────
 components:
   schemas:
     HealthStatus:
@@ -31,6 +1112,622 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required: [success]
+
+    # ── AUTH ────────────────────────────────────────────────────────────
+    RegisterInput:
+      type: object
+      required: [name, email, password, role]
+      properties:
+        name:
+          type: string
+          minLength: 2
+        email:
+          type: string
+        password:
+          type: string
+          minLength: 6
+        role:
+          type: string
+          enum: [teacher, student]
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [user, token]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        token:
+          type: string
+
+    PasswordResetRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+
+    PasswordResetConfirm:
+      type: object
+      required: [token, password]
+      properties:
+        token:
+          type: string
+        password:
+          type: string
+          minLength: 6
+
+    # ── USER ────────────────────────────────────────────────────────────
+    User:
+      type: object
+      required: [id, name, email, role, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [super_admin, admin, teacher, student]
+        avatar:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    UserInput:
+      type: object
+      required: [name, email, password, role]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+          minLength: 6
+        role:
+          type: string
+          enum: [admin, teacher, student]
+
+    UserUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        avatar:
+          type: string
+        password:
+          type: string
+          minLength: 6
+
+    # ── SECTION ─────────────────────────────────────────────────────────
+    Section:
+      type: object
+      required: [id, name, teacherId, inviteCode, memberCount, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        teacherId:
+          type: integer
+        teacherName:
+          type: string
+        inviteCode:
+          type: string
+        memberCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    SectionInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 2
+        description:
+          type: string
+
+    SectionUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+        description:
+          type: string
+
+    JoinSectionInput:
+      type: object
+      required: [inviteCode]
+      properties:
+        inviteCode:
+          type: string
+
+    JoinByCodeInput:
+      type: object
+      required: [inviteCode]
+      properties:
+        inviteCode:
+          type: string
+
+    SectionMember:
+      type: object
+      required: [userId, name, email, role, joinedAt]
+      properties:
+        userId:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        avatar:
+          type: ["string", "null"]
+        joinedAt:
+          type: string
+          format: date-time
+
+    # ── CLASS ────────────────────────────────────────────────────────────
+    Class:
+      type: object
+      required: [id, sectionId, teacherId, title, status, quizEnabledPremade, quizEnabledLive, attendanceIntervalMinutes, createdAt]
+      properties:
+        id:
+          type: integer
+        sectionId:
+          type: integer
+        teacherId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [scheduled, live, ended]
+        scheduledAt:
+          type: ["string", "null"]
+          format: date-time
+        startedAt:
+          type: ["string", "null"]
+          format: date-time
+        endedAt:
+          type: ["string", "null"]
+          format: date-time
+        zoomMeetingId:
+          type: ["string", "null"]
+        zoomJoinUrl:
+          type: ["string", "null"]
+        attendanceIntervalMinutes:
+          type: integer
+          default: 15
+        quizEnabledPremade:
+          type: boolean
+          default: true
+        quizEnabledLive:
+          type: boolean
+          default: false
+        recordingUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    ClassInput:
+      type: object
+      required: [title, attendanceIntervalMinutes]
+      properties:
+        title:
+          type: string
+          minLength: 2
+        description:
+          type: string
+        scheduledAt:
+          type: string
+          format: date-time
+        attendanceIntervalMinutes:
+          type: integer
+          minimum: 5
+          default: 15
+        quizEnabledPremade:
+          type: boolean
+          default: true
+        quizEnabledLive:
+          type: boolean
+          default: false
+
+    ClassUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        scheduledAt:
+          type: string
+          format: date-time
+        attendanceIntervalMinutes:
+          type: integer
+          minimum: 5
+        quizEnabledPremade:
+          type: boolean
+        quizEnabledLive:
+          type: boolean
+
+    ZoomSignature:
+      type: object
+      required: [signature, sdkKey, meetingNumber, userName, userEmail, role]
+      properties:
+        signature:
+          type: string
+        sdkKey:
+          type: string
+        meetingNumber:
+          type: string
+        userName:
+          type: string
+        userEmail:
+          type: string
+        role:
+          type: integer
+          description: "0 = participant, 1 = host"
+
+    # ── MATERIAL ─────────────────────────────────────────────────────────
+    Material:
+      type: object
+      required: [id, classId, filename, fileUrl, fileType, uploadedAt]
+      properties:
+        id:
+          type: integer
+        classId:
+          type: integer
+        filename:
+          type: string
+        fileUrl:
+          type: string
+        fileType:
+          type: string
+          enum: [pdf, pptx, docx]
+        uploadedAt:
+          type: string
+          format: date-time
+
+    MaterialUpload:
+      type: object
+      required: [filename, fileType, fileData]
+      properties:
+        filename:
+          type: string
+        fileType:
+          type: string
+          enum: [pdf, pptx, docx]
+        fileData:
+          type: string
+          description: Base64 encoded file content
+
+    # ── QUIZ ─────────────────────────────────────────────────────────────
+    QuizQuestion:
+      type: object
+      required: [id, text, options, correctOption]
+      properties:
+        id:
+          type: integer
+        text:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctOption:
+          type: integer
+        triggerAtSeconds:
+          type: ["integer", "null"]
+
+    Quiz:
+      type: object
+      required: [id, classId, title, type, questions, createdAt]
+      properties:
+        id:
+          type: integer
+        classId:
+          type: integer
+        title:
+          type: string
+        type:
+          type: string
+          enum: [premade, live, recording]
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizQuestion"
+        triggerAtSeconds:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    QuizInput:
+      type: object
+      required: [title, type]
+      properties:
+        title:
+          type: string
+        type:
+          type: string
+          enum: [premade, live, recording]
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizQuestion"
+        triggerAtSeconds:
+          type: integer
+
+    QuizUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizQuestion"
+        triggerAtSeconds:
+          type: integer
+
+    QuizGenerateInput:
+      type: object
+      required: [materialId]
+      properties:
+        materialId:
+          type: integer
+        questionCount:
+          type: integer
+          default: 5
+          minimum: 1
+          maximum: 20
+
+    LiveQuizGenerateInput:
+      type: object
+      required: [transcript]
+      properties:
+        transcript:
+          type: string
+        questionCount:
+          type: integer
+          default: 3
+
+    QuizAttemptInput:
+      type: object
+      required: [answers]
+      properties:
+        answers:
+          type: array
+          items:
+            type: object
+            required: [questionId, selectedOption]
+            properties:
+              questionId:
+                type: integer
+              selectedOption:
+                type: integer
+
+    QuizAttempt:
+      type: object
+      required: [id, quizId, userId, score, totalQuestions, submittedAt]
+      properties:
+        id:
+          type: integer
+        quizId:
+          type: integer
+        userId:
+          type: integer
+        userName:
+          type: string
+        answers:
+          type: array
+          items:
+            type: object
+            properties:
+              questionId:
+                type: integer
+              selectedOption:
+                type: integer
+              correct:
+                type: boolean
+        score:
+          type: integer
+        totalQuestions:
+          type: integer
+        percentage:
+          type: number
+        submittedAt:
+          type: string
+          format: date-time
+
+    # ── ATTENDANCE ───────────────────────────────────────────────────────
+    AttendanceCheck:
+      type: object
+      required: [id, classId, triggeredAt, sequence]
+      properties:
+        id:
+          type: integer
+        classId:
+          type: integer
+        triggeredAt:
+          type: string
+          format: date-time
+        sequence:
+          type: integer
+        responseCount:
+          type: integer
+
+    AttendanceSummary:
+      type: object
+      required: [classId, totalChecks, participants]
+      properties:
+        classId:
+          type: integer
+        totalChecks:
+          type: integer
+        participants:
+          type: array
+          items:
+            type: object
+            required: [userId, name, responsesCount, attendancePercentage]
+            properties:
+              userId:
+                type: integer
+              name:
+                type: string
+              avatar:
+                type: ["string", "null"]
+              responsesCount:
+                type: integer
+              attendancePercentage:
+                type: number
+
+    # ── HAND RAISE ───────────────────────────────────────────────────────
+    HandRaise:
+      type: object
+      required: [id, classId, userId, userName, raisedAt, orderPosition]
+      properties:
+        id:
+          type: integer
+        classId:
+          type: integer
+        userId:
+          type: integer
+        userName:
+          type: string
+        avatar:
+          type: ["string", "null"]
+        raisedAt:
+          type: string
+          format: date-time
+        orderPosition:
+          type: integer
+
+    # ── CHAT ─────────────────────────────────────────────────────────────
+    ChatMessage:
+      type: object
+      required: [id, classId, userId, userName, content, createdAt]
+      properties:
+        id:
+          type: integer
+        classId:
+          type: integer
+        userId:
+          type: integer
+        userName:
+          type: string
+        avatar:
+          type: ["string", "null"]
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    ChatMessageInput:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+
+    # ── PERFORMANCE ──────────────────────────────────────────────────────
+    ParticipantPerformance:
+      type: object
+      required: [userId, name, attendancePercentage, quizPercentage, cumulativePercentage]
+      properties:
+        userId:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        avatar:
+          type: ["string", "null"]
+        attendancePercentage:
+          type: number
+          description: "Percentage of attendance checks responded to"
+        quizPercentage:
+          type: number
+          description: "Average quiz score percentage"
+        cumulativePercentage:
+          type: number
+          description: "Combined performance score (attendance + quiz average)"
+        totalQuizAttempts:
+          type: integer
+        attendanceChecksResponded:
+          type: integer
+        totalAttendanceChecks:
+          type: integer
+
+    # ── AI CONFIG ────────────────────────────────────────────────────────
+    AiConfig:
+      type: object
+      required: [id, provider, model, isActive]
+      properties:
+        id:
+          type: integer
+        provider:
+          type: string
+          enum: [openrouter, groq]
+        model:
+          type: string
+        isActive:
+          type: boolean
+        hasApiKey:
+          type: boolean
+
+    AiConfigInput:
+      type: object
+      required: [provider, model]
+      properties:
+        provider:
+          type: string
+          enum: [openrouter, groq]
+        model:
+          type: string
+        apiKey:
+          type: string
+        isActive:
+          type: boolean
